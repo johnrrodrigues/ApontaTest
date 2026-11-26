@@ -1,7 +1,32 @@
 services:
-  php:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: apontamentos
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
     build: .
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - .:/app
     environment:
+      DB_HOST: db
+      DB_NAME: apontamentos
+      DB_USER: root
+      DB_PASS: root
       COMPOSER_ALLOW_SUPERUSER: "1"
+
+volumes:
+  mysql_data:

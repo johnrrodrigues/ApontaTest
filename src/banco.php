@@ -6,8 +6,39 @@ function conectarBanco(string $caminho): PDO
     return new PDO('sqlite:' . $caminho);
 }
 
+function conectarMysql(): PDO
+{
+    $host = getenv('DB_HOST') ?: 'db';
+    $banco = getenv('DB_NAME') ?: 'apontamentos';
+    $usuario = getenv('DB_USER') ?: 'root';
+    $senha = getenv('DB_PASS') ?: 'root';
+
+    $pdo = new PDO(
+        "mysql:host={$host};dbname={$banco};charset=utf8mb4",
+        $usuario,
+        $senha
+    );
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+    return $pdo;
+}
+
 function criarTabelaApontamentos(PDO $banco): void
 {
+    if ($banco->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $banco->exec('
+            CREATE TABLE IF NOT EXISTS apontamentos (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                funcionario INT NOT NULL,
+                data DATE NOT NULL,
+                duracao INT NOT NULL,
+                descricao TEXT NOT NULL
+            )
+        ');
+
+        return;
+    }
+
     $banco->exec('
         CREATE TABLE IF NOT EXISTS apontamentos (
             id INTEGER PRIMARY KEY,
@@ -17,6 +48,17 @@ function criarTabelaApontamentos(PDO $banco): void
             descricao TEXT NOT NULL
         )
     ');
+}
+
+function listarApontamentos(PDO $banco): array
+{
+    $consulta = $banco->query('
+        SELECT id, funcionario, data, duracao, descricao
+        FROM apontamentos
+        ORDER BY data ASC, id ASC
+    ');
+
+    return $consulta->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function salvarApontamento(PDO $banco, array $apontamento): int
